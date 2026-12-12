@@ -2,11 +2,10 @@ package service
 
 import (
 	"errors"
-	"fmt"
 	"sync"
 	"time"
 
-	"github.com/Kader1680/order-service/internal/model"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 	"github.com/google/uuid"
 )
 
@@ -21,7 +20,7 @@ func NewOrderService() *OrderService {
 	}
 }
 
-func (s *OrderService) create(req model.CreateOrderRequest) model.Order {
+func (s *OrderService) Create(req model.CreateOrderRequest) model.Order {
 	var total float64
 
 	for _, item := range req.Items {
@@ -43,7 +42,7 @@ func (s *OrderService) create(req model.CreateOrderRequest) model.Order {
 	return order
 
 }
-func (s *OrderService) getAll() []model.Order {
+func (s *OrderService) GetAll() []model.Order {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	
@@ -53,7 +52,7 @@ func (s *OrderService) getAll() []model.Order {
 	}
 	return results
 }
-func (s *OrderService) getID(id string) (model.Order, error) {
+func (s *OrderService) GetByID(id string) (model.Order, error) {
 
 	s.mu.RLock()
 	defer s.mu.RUnlock() 
@@ -64,7 +63,7 @@ func (s *OrderService) getID(id string) (model.Order, error) {
 
 	return order, nil
 }
-func (s *OrderService) delete(id string) error  {
+func (s *OrderService) Delete(id string) error  {
 
 	s.mu.RLock()
 	defer s.mu.RUnlock() 
@@ -75,7 +74,7 @@ func (s *OrderService) delete(id string) error  {
 	return nil
  
 }
-func (s *OrderService) updateStatus(id string, status model.OrdreStatus) (model.Order, error) {
+func (s *OrderService) Update(id string, status model.OrdreStatus) (model.Order, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 

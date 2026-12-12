@@ -1,2 +1,92 @@
 package handler
 
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
+	 "github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
+)
+type OrderHandler struct {
+	svc *service.OrderService
+}
+
+func NewOrderHandler (svc *service.OrderService) *OrderHandler{
+	return &OrderHandler{svc: svc}
+}
+
+func (h *OrderHandler) RegisterRouter(mux *http.ServeMux){
+	mux.HandleFunc("GET /orders", h.GetAll)
+	mux.HandleFunc("POST /orders", h.Create)
+	mux.HandleFunc("GET /orders/{id}", h.GetById)
+	mux.HandleFunc("PATCH /orders/{id}", h.Update)
+	mux.HandleFunc("DELETE /orders/{id}", h.Delete)
+	
+}
+
+
+func writeJSON(w http.ResponseWriter, status int, data any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(status)
+	json.NewEncoder(w).Encode(data)
+}
+func (h *OrderHandler) GetAll(w http.ResponseWriter, r *http.Request){
+
+	writeJSON(w, http.StatusOK, h.svc.GetAll())
+}
+
+func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request){
+	var req model.CreateOrderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
+			return
+	}
+	if req.UserID == "" || len(req.Items) == 0 {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "userId and items are required"})
+			return
+	}
+	order := h.svc.Create(req)
+	writeJSON(w, http.StatusCreated, order)
+}
+
+func (h *OrderHandler) GetById(w http.ResponseWriter, r *http.Request){
+
+	id := r.PathValue("id")
+
+	order, err := h.svc.GetByID(id)
+	if errors.Is(err, errors.New("order not found")) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+			return
+	}
+	writeJSON(w, http.StatusOK, order)
+}
+
+func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request){
+
+	id := r.PathValue("id")
+
+	if err := h.svc.Delete(id); errors.Is(err, errors.New("order not found")) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+			return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *OrderHandler) Update(w http.ResponseWriter, r *http.Request){
+
+	id := r.PathValue("id")
+	var req model.UpdatedOrderRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
+		return
+	}
+
+	order, err := h.svc.Update(id, req.Status)
+	if errors.Is(err, errors.New("order not found")) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, order)
+	
+}
