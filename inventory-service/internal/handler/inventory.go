@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"strconv"
 
 	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/model"
 	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/service"
@@ -20,7 +21,7 @@ func (h *InventoryHandler) RegisterRouter(mux *http.ServeMux){
 	mux.HandleFunc("GET /inventory", h.GetAll)
 	mux.HandleFunc("POST /inventory", h.Create)
 	mux.HandleFunc("GET /inventory/{id}", h.GetById)
-	// mux.HandleFunc("PATCH /orders/{id}", h.Update)
+	mux.HandleFunc("PATCH /inventory/{id}", h.UpdateQuantity)
 	// mux.HandleFunc("DELETE /orders/{id}", h.Delete)
 	
 }
@@ -32,7 +33,7 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 func (h *InventoryHandler) GetAll(w http.ResponseWriter, r *http.Request){
-
+	
 	writeJSON(w, http.StatusOK, h.svc.GetAll())
 }
 
@@ -42,7 +43,7 @@ func (h *InventoryHandler) Create(w http.ResponseWriter, r *http.Request){
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
 			return
 	}
-	if req.ProductId == "" {
+	if req.ProductId == 0	 {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "product ID are required"})
 			return
 	}
@@ -50,18 +51,26 @@ func (h *InventoryHandler) Create(w http.ResponseWriter, r *http.Request){
 	writeJSON(w, http.StatusCreated, inventory)
 }
 
-func (h *InventoryHandler) GetById(w http.ResponseWriter, r *http.Request){
-
-	id := r.PathValue("id")
+func (h *InventoryHandler) GetById(w http.ResponseWriter, r *http.Request) {
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid inventory id"})
+		return
+	}
 
 	inventory, err := h.svc.GetByID(id)
-	if errors.Is(err, errors.New("inventory not found")) {
+	if err != nil {
+		if errors.Is(err, service.ErrInventoryNotFound) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "inventory not found"})
 			return
+		}
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "failed to fetch inventory"})
+		return
 	}
+
 	writeJSON(w, http.StatusOK, inventory)
 }
-
 // func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request){
 // 
 // 	id := r.PathValue("id")
@@ -73,20 +82,21 @@ func (h *InventoryHandler) GetById(w http.ResponseWriter, r *http.Request){
 // 	w.WriteHeader(http.StatusNoContent)
 // }
 // 
-// func (h *OrderHandler) Update(w http.ResponseWriter, r *http.Request){
-// 
-// 	id := r.PathValue("id")
-// 	var req model.UpdatedOrderRequest
-// 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
-// 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
-// 		return
-// 	}
-// 
-// 	order, err := h.svc.Update(id, req.Status)
-// 	if errors.Is(err, errors.New("order not found")) {
-// 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
-// 		return
-// 	}
-// 	writeJSON(w, http.StatusOK, order)
-// 	
-// }
+func (h *InventoryHandler) UpdateQuantity(w http.ResponseWriter, r *http.Request){
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+	var req model.UpdateQuantityRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
+		return
+	}
+
+	inventory, err := h.svc.UpdateQuantity(id, req.Quantity)
+	if errors.Is(err, errors.New("inventory not found")) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "inventory not found"})
+		return
+	}
+	writeJSON(w, http.StatusOK, inventory)
+	
+}

@@ -10,12 +10,12 @@ import (
 	
 	type InventoryService struct {
 		mu     sync.RWMutex
-		inventories map[string]model.Inventory
+		inventories map[int64]model.Inventory
 	}
 	
 	func NewOrderService() *InventoryService {
 		return &InventoryService{
-			inventories: make(map[string]model.Inventory),
+			inventories: make(map[int64]model.Inventory),
 		}
 	}
 	
@@ -23,7 +23,8 @@ import (
 	 
 	
 		inventory := model.Inventory{
-			 
+
+			ID: req.ID,
 	 		ProductID: req.ProductId,
 			Name : req.Name ,
 			Quantity: req.Quantity,
@@ -45,40 +46,44 @@ import (
 		}
 		return results
 	}
-	func (s *InventoryService) GetByID(id string) (model.Inventory, error) {
+	var ErrInventoryNotFound = errors.New("inventory not found")
 	
+	func (s *InventoryService) GetByID(id int64) (model.Inventory, error) {
 		s.mu.RLock()
-		defer s.mu.RUnlock() 
+		defer s.mu.RUnlock()
+	
 		inventory, exists := s.inventories[id]
 		if !exists {
-			return model.Inventory{}, errors.New("inventory not found")
+			return model.Inventory{}, ErrInventoryNotFound
 		}
-	
 		return inventory, nil
 	}
-	func (s *InventoryService) Delete(id string) error  {
-	
-		s.mu.RLock()
-		defer s.mu.RUnlock() 
-		if _, exists := s.inventories[id]; !exists {
-				return errors.New("inventory not found")
-			}
-		delete(s.inventories, id)
-		return nil
- 
-	}
-	// func (s *InventoryService) Update(id string, status model.OrdreStatus) (model.Inventory, error) {
-	// 	s.mu.Lock()
-	// 	defer s.mu.Unlock()
+	// func (s *InventoryService) Delete(id string) error  {
 	// 
-	// 	order, exists := s.orders[id]
-	// 	if !exists {
-	// 			return model.Inventory{}, errors.New("order not found")
-	// 	}
-	// 	order.Status = status
-	// 	order.UpdatedAt = time.Now().UTC()
-	// 	s.orders[id] = order
-	// 	return order, nil
-	// 
-	// 	
+	// 	s.mu.RLock()
+	// 	defer s.mu.RUnlock() 
+	// 	if _, exists := s.inventories[id]; !exists {
+	// 			return errors.New("inventory not found")
+	// 		}
+	// 	delete(s.inventories, id)
+	// 	return nil
+ // 
 	// }
+	// 
+	// 
+	// 
+	func (s *InventoryService) UpdateQuantity(id int64, quantity int) (model.Inventory, error) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+	
+		inventory, exists := s.inventories[id]
+		if !exists {
+				return model.Inventory{}, errors.New("inventory not found")
+		}
+		inventory.Quantity = quantity
+		inventory.UpdatedAt = time.Now().UTC()
+		s.inventories[id] = inventory
+		return inventory, nil
+	
+		
+	}
