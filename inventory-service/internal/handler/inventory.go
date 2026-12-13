@@ -23,6 +23,7 @@ func (h *InventoryHandler) RegisterRouter(mux *http.ServeMux){
 	mux.HandleFunc("GET /inventory/{id}", h.GetById)
 	mux.HandleFunc("PATCH /inventory/{id}", h.UpdateQuantity)
 	// mux.HandleFunc("DELETE /orders/{id}", h.Delete)
+	mux.HandleFunc("POST /inventory/reserve", h.Reserve)
 	
 }
 
@@ -99,4 +100,24 @@ func (h *InventoryHandler) UpdateQuantity(w http.ResponseWriter, r *http.Request
 	}
 	writeJSON(w, http.StatusOK, inventory)
 	
+}
+
+
+func (h *InventoryHandler) Reserve(w http.ResponseWriter, r *http.Request) {
+	var req model.ReserveStockRequest
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.ProductID == 0 || req.Quantity <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "productId and positive quantity are required"})
+		return
+	}
+
+	item, err := h.svc.Reserve(req.ProductID, req.Quantity)
+	if errors.Is(err, errors.New("product not found")) {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": err.Error()})
+		return
+	}
+	if errors.Is(err, errors.New("Insufficient Stock")) {
+		writeJSON(w, http.StatusConflict, map[string]string{"error": err.Error()})
+		return
+	}
+	writeJSON(w, http.StatusOK, item)
 }

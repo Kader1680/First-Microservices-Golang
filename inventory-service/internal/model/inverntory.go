@@ -35,7 +35,8 @@ type UpdateQuantityRequest struct {
 	Quantity int `json:"quantity"`
 }
  
-type UpdateReservedRequest struct {
+type ReserveStockRequest struct {
 
-	Reserved int `json:"reserved"`
+	ProductID int64 `json:"product_id"`
+	Quantity  int    `json:"quantity"`
 }

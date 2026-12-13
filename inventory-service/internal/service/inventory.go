@@ -84,6 +84,26 @@ import (
 		inventory.UpdatedAt = time.Now().UTC()
 		s.inventories[id] = inventory
 		return inventory, nil
+	}
+
+
+	func (s *InventoryService) Reserve(productID int64, qty int) (model.Inventory, error) {
+		s.mu.Lock()
+		defer s.mu.Unlock()
 	
-		
+		item, exists := s.inventories[productID]
+		if !exists {
+			return model.Inventory{}, errors.New("Inventory not found")
+		}
+	
+		available := item.Quantity - item.Reserved
+		if available < qty {
+			return model.Inventory{}, errors.New(" Insufficient Stock")
+			
+		}
+	
+		item.Reserved += qty
+		item.UpdatedAt = time.Now().UTC()
+		s.inventories[productID] = item
+		return item, nil
 	}
