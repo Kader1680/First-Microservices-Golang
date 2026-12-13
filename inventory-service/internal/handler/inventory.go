@@ -22,7 +22,7 @@ func (h *InventoryHandler) RegisterRouter(mux *http.ServeMux){
 	mux.HandleFunc("POST /inventory", h.Create)
 	mux.HandleFunc("GET /inventory/{id}", h.GetById)
 	mux.HandleFunc("PATCH /inventory/{id}", h.UpdateQuantity)
-	// mux.HandleFunc("DELETE /orders/{id}", h.Delete)
+	mux.HandleFunc("DELETE /inventory/{id}", h.Delete)
 	mux.HandleFunc("POST /inventory/reserve", h.Reserve)
 	
 }
@@ -72,17 +72,23 @@ func (h *InventoryHandler) GetById(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, inventory)
 }
-// func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request){
-// 
-// 	id := r.PathValue("id")
-// 
-// 	if err := h.svc.Delete(id); errors.Is(err, errors.New("order not found")) {
-// 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
-// 			return
-// 	}
-// 	w.WriteHeader(http.StatusNoContent)
-// }
-// 
+func (h *InventoryHandler) Delete(w http.ResponseWriter, r *http.Request){
+
+	idStr := r.PathValue("id")
+	id, err := strconv.ParseInt(idStr, 10, 64)
+
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid inventory id"})
+		return
+	}
+	
+	if err := h.svc.Delete(id); errors.Is(err, errors.New("inventory not found")) {
+			writeJSON(w, http.StatusNotFound, map[string]string{"error": "inventory not found"})
+			return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 func (h *InventoryHandler) UpdateQuantity(w http.ResponseWriter, r *http.Request){
 
 	idStr := r.PathValue("id")

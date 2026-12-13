@@ -58,20 +58,20 @@ import (
 		}
 		return inventory, nil
 	}
-	// func (s *InventoryService) Delete(id string) error  {
-	// 
-	// 	s.mu.RLock()
-	// 	defer s.mu.RUnlock() 
-	// 	if _, exists := s.inventories[id]; !exists {
-	// 			return errors.New("inventory not found")
-	// 		}
-	// 	delete(s.inventories, id)
-	// 	return nil
- // 
-	// }
-	// 
-	// 
-	// 
+	func (s *InventoryService) Delete(id int64) error  {
+	
+		s.mu.RLock()
+		defer s.mu.RUnlock() 
+		if _, exists := s.inventories[id]; !exists {
+				return errors.New("inventory not found")
+			}
+		delete(s.inventories, id)
+		return nil
+ 
+	}
+	
+	
+	
 	func (s *InventoryService) UpdateQuantity(id int64, quantity int) (model.Inventory, error) {
 		s.mu.Lock()
 		defer s.mu.Unlock()
