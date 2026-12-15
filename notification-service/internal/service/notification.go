@@ -4,7 +4,7 @@ import (
 	"math/rand/v2"
 	"sync"
 	"time"
-
+	"errors"
 	"github.com/Kader1680/First-Microservices-Golang/notification-service/internal/model"
 )
 
@@ -19,7 +19,7 @@ func NewNotificationService() *NotificationService {
 	}
 }
 
-func (n *NotificationService) create(req model.CreateNotificationRequest) model.Notification{
+func (n *NotificationService) Create(req model.CreateNotificationRequest) model.Notification{
 	notification := model.Notification{
 		ID: rand.IntN(11),
 		UserID: req.UserID,
@@ -40,4 +40,27 @@ func (n *NotificationService) create(req model.CreateNotificationRequest) model.
 }
 
 
-func getAl
+func (n *NotificationService) GetAll() []model.Notification {
+	n.mu.RLock()
+	defer n.mu.RUnlock()
+	
+	results := make([]model.Notification, 0, len(n.notifications))
+	for _, notification := range n.notifications {
+		results = append(results, notification)
+			
+	}
+	return results	
+}
+
+var ErrInventoryNotFound = errors.New("Notification not found")
+
+func (s *NotificationService) GetByID(id int64) (model.Notification, error) {
+		s.mu.RLock()
+		defer s.mu.RUnlock()
+	
+		notification, exists := s.notifications[id]
+		if !exists {
+			return model.Notification{}, ErrInventoryNotFound
+		}
+		return notification, nil
+	}
