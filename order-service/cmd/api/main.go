@@ -29,7 +29,7 @@ func main() {
 	}
 	log.Println("Connected to order_db!")
 
-	orderSvc := service.NewOrderService(pool)
+	orderSvc := service.NewOrderService(pool, )
 	orderHandler := handler.NewOrderHandler(orderSvc)
 
 	mux := http.NewServeMux()

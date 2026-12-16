@@ -4,20 +4,23 @@ import (
 	"context"
 	"errors"
 	"time"
+
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/client"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
-	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 )
 
 var ErrOrderNotFound = errors.New("order not found")
 
 type OrderService struct {
 	db *pgxpool.Pool
+	invClient *client.InventoryClient
 }
 
-func NewOrderService(db *pgxpool.Pool) *OrderService {
-	return &OrderService{db: db}
+func NewOrderService(db *pgxpool.Pool, invClient *client.InventoryClient) *OrderService {
+	return &OrderService{db: db, invClient: invClient}
 }
 
 func (s *OrderService) GetAll(ctx context.Context) ([]model.Order, error) {
@@ -88,6 +91,17 @@ func (s *OrderService) getOrderItems(ctx context.Context, orderID string) ([]mod
 }
 
 func (s *OrderService) Create(ctx context.Context, req model.CreateOrderRequest) (model.Order, error) {
+	var reserved []model.OrderItem
+	if s.invClient != nil {
+			for _, item := range req.Items {
+				if err := s.invClient.ReserveStock(ctx, item.ProductId, int64(item.Quantity)); err != nil {
+					// s.invClient.ReserveStock(context.Background(), reserved)
+					return model.Order{}, err
+				}
+				reserved = append(reserved, item)
+			}
+		}
+
 	var total float64
 	for _, item := range req.Items {
 		total += item.Price * float64(item.Quantity)
