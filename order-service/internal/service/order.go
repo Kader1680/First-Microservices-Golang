@@ -1,91 +1,163 @@
 package service
 
 import (
+	"context"
 	"errors"
-	"sync"
 	"time"
-
-	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 )
 
+var ErrOrderNotFound = errors.New("order not found")
+
 type OrderService struct {
-	mu     sync.RWMutex
-	orders map[string]model.Order
+	db *pgxpool.Pool
 }
 
-func NewOrderService() *OrderService {
-	return &OrderService{
-		orders: make(map[string]model.Order),
+func NewOrderService(db *pgxpool.Pool) *OrderService {
+	return &OrderService{db: db}
+}
+
+func (s *OrderService) GetAll(ctx context.Context) ([]model.Order, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT id, user_id, total_amount, status, created_at, updated_at
+		FROM orders ORDER BY created_at DESC
+	`)
+	if err != nil {
+		return nil, err
 	}
+	defer rows.Close()
+
+	orders := make([]model.Order, 0)
+	for rows.Next() {
+		var o model.Order
+		if err := rows.Scan(&o.ID, &o.UserID, &o.TotalAmount, &o.Status, &o.CreatedAt, &o.UpdatedAt); err != nil {
+			return nil, err
+		}
+		items, err := s.getOrderItems(ctx, o.ID.String())
+		if err != nil {
+			return nil, err
+		}
+		o.Items = items
+		orders = append(orders, o)
+	}
+	return orders, nil
 }
 
-func (s *OrderService) Create(req model.CreateOrderRequest) model.Order {
-	var total float64
+func (s *OrderService) GetByID(ctx context.Context, id string) (model.Order, error) {
+	var o model.Order
+	err := s.db.QueryRow(ctx, `
+		SELECT id, user_id, total_amount, status, created_at, updated_at
+		FROM orders WHERE id = $1
+	`, id).Scan(&o.ID, &o.UserID, &o.TotalAmount, &o.Status, &o.CreatedAt, &o.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Order{}, ErrOrderNotFound
+	}
+	if err != nil {
+		return model.Order{}, err
+	}
 
+	items, err := s.getOrderItems(ctx, o.ID.String())
+	if err != nil {
+		return model.Order{}, err
+	}
+	o.Items = items
+	return o, nil
+}
+
+func (s *OrderService) getOrderItems(ctx context.Context, orderID string) ([]model.OrderItem, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT product_id, quantity, price FROM order_items WHERE order_id = $1
+	`, orderID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	items := make([]model.OrderItem, 0)
+	for rows.Next() {
+		var item model.OrderItem
+		if err := rows.Scan(&item.ProductId, &item.Quantity, &item.Price); err != nil {
+			return nil, err
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+func (s *OrderService) Create(ctx context.Context, req model.CreateOrderRequest) (model.Order, error) {
+	var total float64
 	for _, item := range req.Items {
 		total += item.Price * float64(item.Quantity)
 	}
 
+	now := time.Now().UTC()
 	order := model.Order{
 		ID:          uuid.New(),
 		UserID:      req.UserID,
 		Items:       req.Items,
-		Status:      model.PendingStatus,
 		TotalAmount: total,
-		CreatedAt:   time.Now().UTC(),
-		UpdatedAt:   time.Now().UTC(),
-	}
-	s.mu.Lock()
-	s.orders[order.ID.String()] = order
-	s.mu.Unlock()
-	return order
-
-}
-func (s *OrderService) GetAll() []model.Order {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	
-	results := make([]model.Order, 0, len(s.orders))
-	for _, order := range s.orders {
-		results = append(results, order)
-	}
-	return results
-}
-func (s *OrderService) GetByID(id string) (model.Order, error) {
-
-	s.mu.RLock()
-	defer s.mu.RUnlock() 
-	order, exists := s.orders[id]
-	if !exists {
-		return model.Order{}, errors.New("order not found")
+		Status:      model.PendingStatus,
+		CreatedAt:   now,
+		UpdatedAt:   now,
 	}
 
-	return order, nil
-}
-func (s *OrderService) Delete(id string) error  {
+	tx, err := s.db.Begin(ctx)
+	if err != nil {
+		return model.Order{}, err
+	}
+	defer tx.Rollback(ctx)
 
-	s.mu.RLock()
-	defer s.mu.RUnlock() 
-	if _, exists := s.orders[id]; !exists {
-			return errors.New("order not found")
+	_, err = tx.Exec(ctx, `
+		INSERT INTO orders (id, user_id, total_amount, status, created_at, updated_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+	`, order.ID, order.UserID, order.TotalAmount, order.Status, order.CreatedAt, order.UpdatedAt)
+	if err != nil {
+		return model.Order{}, err
+	}
+
+	for _, item := range order.Items {
+		_, err = tx.Exec(ctx, `
+			INSERT INTO order_items (order_id, product_id, quantity, price)
+			VALUES ($1, $2, $3, $4)
+		`, order.ID, item.ProductId, item.Quantity, item.Price)
+		if err != nil {
+			return model.Order{}, err
 		}
-	delete(s.orders, id)
-	return nil
- 
-}
-func (s *OrderService) Update(id string, status model.OrdreStatus) (model.Order, error) {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-
-	order, exists := s.orders[id]
-	if !exists {
-			return model.Order{}, errors.New("order not found")
 	}
-	order.Status = status
-	order.UpdatedAt = time.Now().UTC()
-	s.orders[id] = order
-	return order, nil
 
-	
+	if err := tx.Commit(ctx); err != nil {
+		return model.Order{}, err
+	}
+	return order, nil
+}
+
+func (s *OrderService) UpdateStatus(ctx context.Context, id string, status model.OrdreStatus) (model.Order, error) {
+	var o model.Order
+	err := s.db.QueryRow(ctx, `
+		UPDATE orders SET status = $2, updated_at = NOW()
+		WHERE id = $1
+		RETURNING id, user_id, total_amount, status, created_at, updated_at
+	`, id, status).Scan(&o.ID, &o.UserID, &o.TotalAmount, &o.Status, &o.CreatedAt, &o.UpdatedAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Order{}, ErrOrderNotFound
+	}
+	if err != nil {
+		return model.Order{}, err
+	}
+	o.Items, _ = s.getOrderItems(ctx, o.ID.String())
+	return o, nil
+}
+
+func (s *OrderService) Delete(ctx context.Context, id string) error {
+	cmd, err := s.db.Exec(ctx, `DELETE FROM orders WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	if cmd.RowsAffected() == 0 {
+		return ErrOrderNotFound
+	}
+	return nil
 }

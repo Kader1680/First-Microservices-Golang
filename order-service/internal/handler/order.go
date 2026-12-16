@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
-	 "github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
 )
 type OrderHandler struct {
 	svc *service.OrderService
@@ -32,8 +32,12 @@ func writeJSON(w http.ResponseWriter, status int, data any) {
 	json.NewEncoder(w).Encode(data)
 }
 func (h *OrderHandler) GetAll(w http.ResponseWriter, r *http.Request){
-
-	writeJSON(w, http.StatusOK, h.svc.GetAll())
+	orders, err := h.svc.GetAll(r.Context())
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
+		return 
+	}
+	writeJSON(w, http.StatusOK, orders)
 }
 
 func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request){
@@ -42,19 +46,24 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request){
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "invalid JSON payload"})
 			return
 	}
-	if req.UserID == "" || len(req.Items) == 0 {
+	if req.UserID == 0 || len(req.Items) == 0 {
 			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "userId and items are required"})
 			return
 	}
-	order := h.svc.Create(req)
+	order, err := h.svc.Create(r.Context(), req)
+
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Can't create Order"})
+		return 
+	}
 	writeJSON(w, http.StatusCreated, order)
 }
 
 func (h *OrderHandler) GetById(w http.ResponseWriter, r *http.Request){
 
 	id := r.PathValue("id")
-
-	order, err := h.svc.GetByID(id)
+	
+	order, err := h.svc.GetByID(r.Context(), id)
 	if errors.Is(err, errors.New("order not found")) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 			return
@@ -65,8 +74,8 @@ func (h *OrderHandler) GetById(w http.ResponseWriter, r *http.Request){
 func (h *OrderHandler) Delete(w http.ResponseWriter, r *http.Request){
 
 	id := r.PathValue("id")
-
-	if err := h.svc.Delete(id); errors.Is(err, errors.New("order not found")) {
+ 
+	if err := h.svc.Delete(r.Context(), id); errors.Is(err, errors.New("order not found")) {
 			writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 			return
 	}
@@ -82,7 +91,7 @@ func (h *OrderHandler) Update(w http.ResponseWriter, r *http.Request){
 		return
 	}
 
-	order, err := h.svc.Update(id, req.Status)
+	order, err := h.svc.UpdateStatus(r.Context(), id, req.Status)
 	if errors.Is(err, errors.New("order not found")) {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "order not found"})
 		return

@@ -11,7 +11,7 @@ const (
 )
 
 type OrderItem struct {
-	ProductId  string   `json:"product_id"`
+	ProductId  int64   `json:"product_id"`
 	Quantity   int 		`json:"quantity"`
 	Price      float64  `json:"price"`
 	
@@ -20,7 +20,7 @@ type OrderItem struct {
 type Order struct {
 
 	ID     		 uuid.UUID  `json:"id"`
-	UserID       string  	`json:"userId"`
+	UserID       int64  	`json:"userId"`
 	Items    	[]OrderItem  `json:"items"`
 	Status 		 OrdreStatus `json:"status"`
 	TotalAmount  float64 	 `json:"totalAmount"`
@@ -30,7 +30,7 @@ type Order struct {
 
 type CreateOrderRequest struct {
 	ID     		 uuid.UUID  `json:"id"`
-	UserID       string  	`json:"userId"`
+	UserID       int64  	`json:"userId"`
 	Items    	[]OrderItem  `json:"items"`
 }
 
@@ -40,7 +40,7 @@ type UpdatedOrderRequest struct {
 }
 type CreateOrderResponse struct {
 	ID     		 uuid.UUID  `json:"id"`
-	UserID       string  	`json:"userId"`
+	UserID       int64  	`json:"userId"`
 	Items    	[]OrderItem  `json:"items"`
 	Status 		 OrdreStatus `json:"status"`
 	TotalAmount  float64 	 `json:"totalAmount"`
