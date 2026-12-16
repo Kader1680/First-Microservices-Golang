@@ -1,0 +1,6 @@
+version: v2
+modules:
+  - path: inventory-service/proto
+lint:
+  use:
+    - STANDARD

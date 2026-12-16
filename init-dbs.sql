@@ -1,0 +1,3 @@
+
+CREATE DATABASE inventory_DB
+CREATE DATABASE orders_DB

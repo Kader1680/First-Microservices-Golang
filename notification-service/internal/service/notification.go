@@ -1,66 +1,101 @@
 package service
 
 import (
-	"math/rand/v2"
-	"sync"
-	"time"
+	"context"
 	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/Kader1680/First-Microservices-Golang/notification-service/internal/model"
 )
 
+var ErrNotificationNotFound = errors.New("notification not found")
+
 type NotificationService struct {
-	mu sync.RWMutex
-	notifications map[int64]model.Notification
+	db *pgxpool.Pool
 }
 
-func NewNotificationService() *NotificationService {
-	return &NotificationService{
-		notifications : make(map[int64]model.Notification), 
+func NewNotificationService(db *pgxpool.Pool) *NotificationService {
+	return &NotificationService{db: db}
+}
+
+func (s *NotificationService) GetAll(ctx context.Context) ([]model.Notification, error) {
+	rows, err := s.db.Query(ctx, `
+		SELECT id, user_id, COALESCE(order_id::text, ''), channel, message, status, created_at, sent_at
+		FROM notifications ORDER BY created_at DESC
+	`)
+	if err != nil {
+		return nil, err
 	}
-}
+	defer rows.Close()
 
-func (n *NotificationService) Create(req model.CreateNotificationRequest) model.Notification{
-	notification := model.Notification{
-		ID: rand.IntN(11),
-		UserID: req.UserID,
-		OrderID : req.OrderID,
-		EventID : "eventID",
-		Channel  : "eventID",
-		IsRead : false,
-		Content : "sending notification service", 
-		CreatedAt : time.Now().UTC() ,
-		UpdatedAt :  time.Now().UTC() ,
-		
-	}
-	n.mu.Lock()
-	n.notifications[notification.UserID] = notification
-	n.mu.Unlock()
-
-	return notification
-}
-
-
-func (n *NotificationService) GetAll() []model.Notification {
-	n.mu.RLock()
-	defer n.mu.RUnlock()
-	
-	results := make([]model.Notification, 0, len(n.notifications))
-	for _, notification := range n.notifications {
-		results = append(results, notification)
-			
-	}
-	return results	
-}
-
-var ErrInventoryNotFound = errors.New("Notification not found")
-
-func (s *NotificationService) GetByID(id int64) (model.Notification, error) {
-		s.mu.RLock()
-		defer s.mu.RUnlock()
-	
-		notification, exists := s.notifications[id]
-		if !exists {
-			return model.Notification{}, ErrInventoryNotFound
+	list := make([]model.Notification, 0)
+	for rows.Next() {
+		var n model.Notification
+		if err := rows.Scan(&n.ID, &n.UserID, &n.OrderID, &n.Channel, &n.Message, &n.Status, &n.CreatedAt, &n.SentAt); err != nil {
+			return nil, err
 		}
-		return notification, nil
+		list = append(list, n)
 	}
+	return list, rows.Err()
+}
+
+func (s *NotificationService) GetByID(ctx context.Context, id string) (model.Notification, error) {
+	var n model.Notification
+	err := s.db.QueryRow(ctx, `
+		SELECT id, user_id, COALESCE(order_id::text, ''), channel, message, status, created_at, sent_at
+		FROM notifications WHERE id = $1
+	`, id).Scan(&n.ID, &n.UserID, &n.OrderID, &n.Channel, &n.Message, &n.Status, &n.CreatedAt, &n.SentAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Notification{}, ErrNotificationNotFound
+	}
+	return n, err
+}
+
+func (s *NotificationService) Create(ctx context.Context, req model.CreateNotificationRequest) (model.Notification, error) {
+	channel := req.Channel
+	if channel == "" {
+		channel = "EMAIL"
+	}
+
+	var orderIDParam any
+	if req.OrderID != "" {
+		orderIDParam = req.OrderID
+	}
+
+	n := model.Notification{
+		ID:        uuid.NewString(),
+		UserID:    req.UserID,
+		OrderID:   req.OrderID,
+		Channel:   channel,
+		Message:   req.Message,
+		Status:    model.NotifyPending,
+		CreatedAt: time.Now().UTC(),
+	}
+
+	err := s.db.QueryRow(ctx, `
+		INSERT INTO notifications (id, user_id, order_id, channel, message, status, created_at)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
+		RETURNING id, user_id, COALESCE(order_id::text, ''), channel, message, status, created_at, sent_at
+	`, n.ID, n.UserID, orderIDParam, n.Channel, n.Message, n.Status, n.CreatedAt).
+		Scan(&n.ID, &n.UserID, &n.OrderID, &n.Channel, &n.Message, &n.Status, &n.CreatedAt, &n.SentAt)
+
+	return n, err
+}
+
+func (s *NotificationService) UpdateStatus(ctx context.Context, id string, status model.NotificationStatus) (model.Notification, error) {
+	var n model.Notification
+	err := s.db.QueryRow(ctx, `
+		UPDATE notifications
+		SET status = $2,
+		    sent_at = CASE WHEN $2 = 'SENT' THEN NOW() ELSE sent_at END
+		WHERE id = $1
+		RETURNING id, user_id, COALESCE(order_id::text, ''), channel, message, status, created_at, sent_at
+	`, id, status).Scan(&n.ID, &n.UserID, &n.OrderID, &n.Channel, &n.Message, &n.Status, &n.CreatedAt, &n.SentAt)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return model.Notification{}, ErrNotificationNotFound
+	}
+	return n, err
+}
