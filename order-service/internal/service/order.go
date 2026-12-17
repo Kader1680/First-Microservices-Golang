@@ -90,12 +90,23 @@ func (s *OrderService) getOrderItems(ctx context.Context, orderID string) ([]mod
 	return items, nil
 }
 
+
+func (s *OrderService) releaseReserved(reserved []model.OrderItem) {
+	if s.invClient == nil {
+		return
+	}
+	for _, item := range reserved {
+		_ = s.invClient.ReleaseStock(context.Background(), item.ProductId, int64(item.Quantity))
+	}
+}
+
+
 func (s *OrderService) Create(ctx context.Context, req model.CreateOrderRequest) (model.Order, error) {
 	var reserved []model.OrderItem
 	if s.invClient != nil {
 			for _, item := range req.Items {
 				if err := s.invClient.ReserveStock(ctx, item.ProductId, int64(item.Quantity)); err != nil {
-					// s.invClient.ReserveStock(context.Background(), reserved)
+					s.releaseReserved(reserved)
 					return model.Order{}, err
 				}
 				reserved = append(reserved, item)

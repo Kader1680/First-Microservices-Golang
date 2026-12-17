@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/client"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/handler"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -29,7 +30,7 @@ func main() {
 	}
 	log.Println("Connected to order_db!")
 
-	orderSvc := service.NewOrderService(pool, )
+	orderSvc := service.NewOrderService(pool, &client.InventoryClient{})
 	orderHandler := handler.NewOrderHandler(orderSvc)
 
 	mux := http.NewServeMux()
