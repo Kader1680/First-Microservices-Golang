@@ -14,6 +14,7 @@ import (
 
 func main() {
 	ctx := context.Background()
+
 	dsn := os.Getenv("DATABASE_URL")
 	if dsn == "" {
 		dsn = "postgres://admin:secret@localhost:5433/order_db?sslmode=disable"
@@ -30,7 +31,19 @@ func main() {
 	}
 	log.Println("Connected to order_db!")
 
-	orderSvc := service.NewOrderService(pool, &client.InventoryClient{})
+	grpcAddr := os.Getenv("INVENTORY_GRPC_ADDR")
+	if grpcAddr == "" {
+		grpcAddr = "localhost:50052" // Must match Inventory Service's gRPC port
+	}
+
+	invClient, err := client.NewInventoryClient(grpcAddr)
+	if err != nil {
+		log.Fatalf("failed to create inventory gRPC client (%s): %v", grpcAddr, err)
+	}
+	defer invClient.Close()
+	log.Printf("Inventory gRPC client configured for %s", grpcAddr)
+
+	orderSvc := service.NewOrderService(pool, invClient)
 	orderHandler := handler.NewOrderHandler(orderSvc)
 
 	mux := http.NewServeMux()

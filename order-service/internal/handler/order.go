@@ -53,7 +53,7 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request){
 	order, err := h.svc.Create(r.Context(), req)
 
 	if err != nil {
-		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "Can't create Order"})
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
 		return 
 	}
 	writeJSON(w, http.StatusCreated, order)

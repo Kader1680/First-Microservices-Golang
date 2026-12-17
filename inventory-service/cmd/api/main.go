@@ -3,12 +3,16 @@ package main
 import (
 	"context"
 	"log"
+	"net"
 	"net/http"
 	"os"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/grpcserver"
 	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/handler"
 	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/service"
+	inventoryv1 "github.com/Kader1680/First-Microservices-Golang/inventory-service/pb/inventory/v1"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"google.golang.org/grpc"
 )
 
 func main() {
@@ -39,6 +43,25 @@ func main() {
 	if port == "" {
 		port = "3002"
 	}
+
+	grpcPort := os.Getenv("GRPC_PORT")
+	if grpcPort == "" {
+		grpcPort = "50052"
+	}
+
+	go func() {
+			lis, err := net.Listen("tcp", ":"+grpcPort)
+			if err != nil {
+				log.Fatalf("failed to listen on gRPC port %s: %v", grpcPort, err)
+			}
+			grpcSrv := grpc.NewServer()
+			inventoryv1.RegisterInvnetoryServiceServer(grpcSrv, grpcserver.NewServer(invSvc))
+			log.Printf("Inventory gRPC server running on :%s", grpcPort)
+			if err := grpcSrv.Serve(lis); err != nil {
+				log.Fatalf("gRPC server failed: %v", err)
+			}
+	}()
+		
 	log.Printf("Inventory Service running on http://localhost:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }

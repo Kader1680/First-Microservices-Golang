@@ -7,8 +7,10 @@ import (
 
 	"github.com/Kader1680/First-Microservices-Golang/inventory-service/internal/service"
 	inventoryv1 "github.com/Kader1680/First-Microservices-Golang/inventory-service/pb/inventory/v1"
-	"google.golang.org/genproto/googleapis/rpc/status"
+	// "google.golang.org/genproto/googleapis/rpc/status"
+	// "google.golang.org/grpc/codes"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type Server struct {
@@ -35,9 +37,7 @@ func (s *Server) ReserveStock(ctx context.Context, req *inventoryv1.ReserveStock
 			return nil, status.Error(codes.FailedPrecondition, err.Error())
 		}
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to reserve stock: %v", err)
-
-			
+			return nil, status.Errorf(codes.Internal, "failed to reserve stock: %v", err)		
 		}
 
 	return &inventoryv1.ReserveStockResponse{
@@ -48,5 +48,29 @@ func (s *Server) ReserveStock(ctx context.Context, req *inventoryv1.ReserveStock
 	     Message:       "stock reserved",
 	}, nil
 
+	
+}
+
+func (s *Server) ReleaseStock(ctx context.Context, req *inventoryv1.ReleaseStockRequest) (*inventoryv1.ReleaseStockResponse, error) {
+	if req.GetProductId() <= 0 || req.GetQuantity() <= 0 {
+			return nil, status.Error(codes.InvalidArgument, "product_id and quantity must be positive")
+	}
+	_, err := s.svc.UpdateStock(ctx, req.ProductId, int(req.Quantity))
+	
+	if errors.Is(err, service.ErrProductNotFound) {
+			return nil, status.Error(codes.NotFound, err.Error())
+		}
+		if errors.Is(err, service.ErrInsufficientStock) {
+			return nil, status.Error(codes.FailedPrecondition, err.Error())
+		}
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to reserve stock: %v", err)
+		}
+
+	return &inventoryv1.ReleaseStockResponse{
+		Released: true,
+		Message: "Product Released",
+	}, nil
+	
 	
 }
