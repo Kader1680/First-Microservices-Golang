@@ -12,5 +12,18 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql
 
+  broker:
+    container_name : broker-rabbitmq
+    image: rabbitmq:4-management
+    ports: ["5672:5672", "15672:15672"]
+    environment: { RABBITMQ_DEFAULT_USER: dev, RABBITMQ_DEFAULT_PASS: secret123 }
+    volumes: ["broker_data:/var/lib/rabbitmq"]
+    healthcheck: 
+      test: 4 items
+      interval : 10s
+      timeout: 5s
+      retries: 5
+    
 volumes:
-  pgdata:
+  pgdata: null
+  broker_data:  null

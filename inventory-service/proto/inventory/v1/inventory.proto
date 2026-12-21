@@ -5,7 +5,7 @@ package inventory.v1;
 option go_package = "github.com/Kader1680/microservices-proto/gen/go/inventory/v1;inventoryv1";
 
 service InvnetoryService {
-	// methods can the client call the service
+	// methods can the client called inside the Inventory service
 
 	rpc ReserveStock(ReserveStockRequest) returns (ReserveStockResponse);
 	rpc ReleaseStock(ReleaseStockRequest) returns (ReleaseStockResponse);

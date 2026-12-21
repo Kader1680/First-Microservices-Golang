@@ -53,7 +53,7 @@ func NewPublisher(amqURL string)(*Publisher, error){
 		false, // auto-deleted
 		false, // internal
 		false, // no-wait
-		nil // : No extra AMQP header arguments.
+		nil, // : No extra AMQP header arguments
 	); err  != nil  {
 		ch.Close()
 		conn.Close()

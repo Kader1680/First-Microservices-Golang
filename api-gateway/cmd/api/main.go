@@ -1,0 +1,56 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"net/http/httputil"
+	"net/url"
+	"os"
+	"time"
+)
+
+func newProxy(addressUrl string) *httputil.ReverseProxy {
+	// parse convert from string into structed url
+	u, err := url.Parse(addressUrl)
+	if err != nil {
+		log.Fatalf("invalid proxy target %s: %v", addressUrl, err)
+	}
+	return httputil.NewSingleHostReverseProxy(u)
+}
+
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		start := time.Now()
+		next.ServeHTTP(w, r)
+		log.Printf("%s %s (%s)", r.Method, r.URL.Path, time.Since(start))
+	})
+}
+
+func main() {
+	orderURL := envOr("ORDER_SERVICE_URL", "http://localhost:3001")
+	inventoryURL := envOr("INVENTORY_SERVICE_URL", "http://localhost:3002")
+	notificationURL := envOr("NOTIFICATION_SERVICE_URL", "http://localhost:3003")
+	port := envOr("GATEWAY_PORT", "8080")
+
+	orderProxy := newProxy(orderURL)
+	inventoryProxy := newProxy(inventoryURL)
+	notificationProxy := newProxy(notificationURL)
+
+	mux := http.NewServeMux()
+	mux.Handle("/orders", orderProxy)
+	mux.Handle("/orders/", orderProxy)
+	mux.Handle("/inventory", inventoryProxy)
+	mux.Handle("/inventory/", inventoryProxy)
+	mux.Handle("/notifications", notificationProxy)
+	mux.Handle("/notifications/", notificationProxy)
+
+	log.Printf("API Gateway running on http://localhost:%s", port)
+	log.Fatal(http.ListenAndServe(":"+port, loggingMiddleware(mux)))
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
