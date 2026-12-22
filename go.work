@@ -1,4 +1,10 @@
 go 1.26.4
+
 use ./notification-service
+
 use ./order-service
-use ./inventory-service
+
+use (
+	./api-gateway
+	./inventory-service
+)

@@ -7,6 +7,8 @@ import (
 	"net/url"
 	"os"
 	"time"
+
+	"github.com/Kader1680/First-Microservices-Golang/api-gateway/internal/middleware"
 )
 
 func newProxy(addressUrl string) *httputil.ReverseProxy {
@@ -44,8 +46,15 @@ func main() {
 	mux.Handle("/notifications", notificationProxy)
 	mux.Handle("/notifications/", notificationProxy)
 
+
+
+	// import my rate limiting 
+	
+	limiter := middleware.NewRateLimiter(5, 10, 5*time.Minute) // 5 req/s avg, burst of 10
+	
+	handler := loggingMiddleware(limiter.Middleware(mux))
 	log.Printf("API Gateway running on http://localhost:%s", port)
-	log.Fatal(http.ListenAndServe(":"+port, loggingMiddleware(mux)))
+	log.Fatal(http.ListenAndServe(":"+port, handler))
 }
 
 func envOr(key, fallback string) string {
