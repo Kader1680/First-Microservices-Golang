@@ -50,7 +50,7 @@ func main() {
 
 	// import my rate limiting 
 	
-	limiter := middleware.NewRateLimiter(5, 10, 5*time.Minute) // 5 req/s avg, burst of 10
+	limiter := middleware.NewRateLimiter(35, 30, 30*time.Minute) // 5 req/s avg, burst of 10
 	
 	handler := loggingMiddleware(limiter.Middleware(mux))
 	log.Printf("API Gateway running on http://localhost:%s", port)

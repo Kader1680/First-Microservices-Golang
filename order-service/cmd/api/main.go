@@ -7,6 +7,7 @@ import (
 	"os"
 
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/client"
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/events"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/handler"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,7 +45,21 @@ func main() {
 	log.Printf("Inventory gRPC client configured for %s", grpcAddr)
 
 	orderSvc := service.NewOrderService(pool, invClient)
-	orderHandler := handler.NewOrderHandler(orderSvc)
+
+	
+	amqpURL := os.Getenv("RABBITMQ_URL")
+	if amqpURL == "" {
+		amqpURL = "amqp://dev:secret123@localhost:5672/"
+	}
+	publisher, err := events.NewPublisher(amqpURL)
+	if err != nil {
+		log.Fatalf("failed to connect RabbitMQ publisher: %v", err)
+	}
+	defer publisher.Close()
+	log.Println("Connected to RabbitMQ publisher!")
+
+ 
+	orderHandler := handler.NewOrderHandler(orderSvc, publisher)
 
 	mux := http.NewServeMux()
 	orderHandler.RegisterRouter(mux)
@@ -53,6 +68,12 @@ func main() {
 	if port == "" {
 		port = "3001"
 	}
+
+
+
+		 
+
+	
 	log.Printf("Order Service running on http://localhost:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }

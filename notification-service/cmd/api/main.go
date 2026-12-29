@@ -6,9 +6,10 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/Kader1680/First-Microservices-Golang/notification-service/internal/events"
 	"github.com/Kader1680/First-Microservices-Golang/notification-service/internal/handler"
 	"github.com/Kader1680/First-Microservices-Golang/notification-service/internal/service"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func main() {
@@ -39,6 +40,17 @@ func main() {
 	if port == "" {
 		port = "3003"
 	}
+
+	amqpURL := os.Getenv("RABBITMQ_URL")
+	if amqpURL == "" {
+		amqpURL = "amqp://dev:secret123@localhost:5672/"
+	}
+	if err := events.StartOrderCreatedConsumer(ctx, amqpURL, pool); err != nil {
+		log.Fatalf("failed to start RabbitMQ consumer: %v", err)
+	}
+	log.Println("RabbitMQ consumer started for notifications.order.created")
+	
 	log.Printf("Notification Service running on http://localhost:%s", port)
 	log.Fatal(http.ListenAndServe(":"+port, mux))
 }
+

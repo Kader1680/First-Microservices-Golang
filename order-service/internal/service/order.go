@@ -156,7 +156,13 @@ func (s *OrderService) Create(ctx context.Context, req model.CreateOrderRequest)
 	if err := tx.Commit(ctx); err != nil {
 		return model.Order{}, err
 	}
+
+	
+
 	return order, nil
+
+	
+
 }
 
 func (s *OrderService) UpdateStatus(ctx context.Context, id string, status model.OrdreStatus) (model.Order, error) {

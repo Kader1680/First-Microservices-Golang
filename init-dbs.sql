@@ -1,3 +1,3 @@
 
-CREATE DATABASE inventory_DB
-CREATE DATABASE orders_DB
+CREATE DATABASE inventory_db;
+CREATE DATABASE notification_db;

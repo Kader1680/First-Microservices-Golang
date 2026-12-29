@@ -1,5 +1,5 @@
 CREATE TABLE IF NOT EXISTS notifications (
-    id UUID PRIMARY KEY,
+    id BIGINT PRIMARY KEY NOT NULL,
     user_id BIGINT NOT NULL,
     order_id UUID,
     channel VARCHAR(20) NOT NULL DEFAULT 'EMAIL',

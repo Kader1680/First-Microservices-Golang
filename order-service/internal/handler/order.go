@@ -1,19 +1,30 @@
 package handler
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"log"
+	"math/rand/v2"
 	"net/http"
 
+	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/events"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/model"
 	"github.com/Kader1680/First-Microservices-Golang/order-service/internal/service"
 )
-type OrderHandler struct {
-	svc *service.OrderService
+
+type OrderCreatedPublisher interface {
+    PublishOrderCreated(context.Context, events.OrderCreatedEvent) error
 }
 
-func NewOrderHandler (svc *service.OrderService) *OrderHandler{
-	return &OrderHandler{svc: svc}
+
+type OrderHandler struct {
+	svc *service.OrderService
+	publisher OrderCreatedPublisher
+}
+
+func NewOrderHandler (svc *service.OrderService, publisher OrderCreatedPublisher) *OrderHandler{
+	return &OrderHandler{svc: svc, publisher: publisher}
 }
 
 func (h *OrderHandler) RegisterRouter(mux *http.ServeMux){
@@ -51,11 +62,26 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request){
 			return
 	}
 	order, err := h.svc.Create(r.Context(), req)
-
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": err.Error()})
-		return 
+		return
 	}
+
+	if err := h.publisher.PublishOrderCreated(r.Context(), events.OrderCreatedEvent{
+		ID:          rand.Int64(),
+		UserID:      order.UserID,
+		OrderID:     order.ID,
+		TotalAmount: order.TotalAmount,
+		Status:      string(order.Status),
+		CreatedAt:   order.CreatedAt,
+	}); err != nil {
+		log.Printf("failed to publish order-created event for %s: %v", order.ID, err)
+		writeJSON(w, http.StatusInternalServerError, map[string]string{
+			"error": "order created but event publishing failed",
+		})
+		return
+	}
+
 	writeJSON(w, http.StatusCreated, order)
 }
 
