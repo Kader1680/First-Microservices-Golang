@@ -1,4 +1,80 @@
 services:
+  inventory-service:
+    build:
+      context: .
+      dockerfile: inventory-service/Dockerfile
+      args:
+        SERVICE_PKG: ./inventory-service/cmd/api
+    environment:
+      PORT: "3002"
+      DATABASE_URL: postgres://admin:secret@postgres:5432/inventory_db?sslmode=disable
+      RABBITMQ_URL: amqp://dev:secret123@broker:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    expose:
+      - "3002"
+      - "50052"
+  
+  order-service:
+    build:
+      context: .
+      dockerfile: order-service/Dockerfile
+      args:
+        SERVICE_PKG: ./order-service/cmd/api
+    environment:
+      PORT: "3001"
+      DATABASE_URL: postgres://admin:secret@postgres:5432/order_db?sslmode=disable
+      INVENTORY_GRPC_ADDR: inventory-service:50052
+      RABBITMQ_URL: amqp://dev:secret123@broker:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+      inventory-service:
+        condition: service_started
+    expose:
+      - "3001"
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+      args:
+        SERVICE_PKG: ./notification-service/cmd/api
+    environment:
+      PORT: "3003"
+      DATABASE_URL: postgres://admin:secret@postgres:5432/notification_db?sslmode=disable
+      RABBITMQ_URL: amqp://dev:secret123@broker:5672/
+    depends_on:
+      postgres:
+        condition: service_healthy
+      broker:
+        condition: service_healthy
+    expose:
+      - "3003"
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+      args:
+        SERVICE_PKG: ./api-gateway/cmd/api
+    environment:
+      GATEWAY_PORT: "8080"
+      ORDER_SERVICE_URL: http://order-service:3001
+      INVENTORY_SERVICE_URL: http://inventory-service:3002
+      NOTIFICATION_SERVICE_URL: http://notification-service:3003
+    depends_on:
+      - order-service
+      - inventory-service
+      - notification-service
+    ports:
+      - "8080:8080"
+  
   postgres:
     image: postgres:16-alpine
     container_name: microservices-postgres
@@ -11,16 +87,24 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./init-dbs.sql:/docker-entrypoint-initdb.d/init-dbs.sql
+      - ./inventory-service/schema.sql:/schemas/inventory-schema.sql:ro
+      - ./order-service/schema.sql:/schemas/order-schema.sql:ro
+      - ./notification-service/schema.sql:/schemas/notification-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d order_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   broker:
-    container_name : broker-rabbitmq
+    container_name: broker-rabbitmq
     image: rabbitmq:4-management
     ports: ["5672:5672", "15672:15672"]
     environment: { RABBITMQ_DEFAULT_USER: dev, RABBITMQ_DEFAULT_PASS: secret123 }
     volumes: ["broker_data:/var/lib/rabbitmq"]
-    healthcheck: 
-      test: 4 items
-      interval : 10s
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
       timeout: 5s
       retries: 5
     
