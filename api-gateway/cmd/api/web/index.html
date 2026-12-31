@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f4f0">
+    <meta name="description" content="A clean operations console for the First Microservices order platform.">
+    <title>Northstar — Operations</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              paper: "#f5f4f0",
+              ink: "#1d2928",
+              forest: "#223b38",
+              leaf: "#1e6d61"
+            },
+            fontFamily: {
+              sans: ["DM Sans", "ui-sans-serif", "system-ui"],
+              display: ["Manrope", "DM Sans", "ui-sans-serif", "system-ui"]
+            }
+          }
+        }
+      };
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="/app.js" defer></script>
+  </head>
+  <body class="min-h-screen bg-paper font-sans text-ink">
+    <div class="flex min-h-screen">
+      <aside class="flex min-h-screen w-[238px] shrink-0 flex-col border-r border-stone-200 bg-white px-[17px] py-[27px] max-md:w-[205px] max-sm:w-[58px] max-sm:items-center max-sm:px-[7px] max-sm:py-[17px]">
+        <a class="mb-12 flex items-center gap-[11px] px-[9px] text-inherit no-underline max-sm:mb-[38px] max-sm:px-0" href="#" aria-label="Northstar home">
+          <span class="grid h-9 w-9 place-items-center rounded-xl bg-forest pr-[3px] font-display text-2xl font-extrabold tracking-[-3px] text-white">n<span class="text-amber-300">.</span></span>
+          <span class="font-display text-[15px] font-extrabold tracking-tight max-sm:hidden">northstar<small class="mt-[3px] block font-sans text-[9px] font-medium uppercase tracking-[.75px] text-stone-400">commerce platform</small></span>
+        </a>
+        <div class="mb-3 px-3 text-[9px] font-bold tracking-[1.15px] text-stone-400 max-sm:hidden">WORKSPACE</div>
+        <nav class="grid gap-1 max-sm:w-full" aria-label="Main navigation">
+          <button class="nav-item flex w-full items-center gap-[11px] rounded-lg bg-emerald-50 px-3 py-[11px] text-left text-xs font-semibold text-leaf transition hover:bg-stone-100 max-sm:justify-center max-sm:px-0 max-sm:py-3" data-view="overview"><span class="w-[17px] text-center text-[17px] font-normal leading-none">◫</span><span class="nav-label-text">Overview</span></button>
+          <button class="nav-item flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left text-xs font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-ink max-sm:justify-center max-sm:px-0 max-sm:py-3" data-view="orders"><span class="w-[17px] text-center text-[17px] font-normal leading-none">↗</span><span class="nav-label-text">Orders</span><span id="orderNavCount" class="ml-auto text-[10px] text-stone-400 max-sm:hidden">—</span></button>
+          <button class="nav-item flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left text-xs font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-ink max-sm:justify-center max-sm:px-0 max-sm:py-3" data-view="inventory"><span class="w-[17px] text-center text-[17px] font-normal leading-none">▤</span><span class="nav-label-text">Inventory</span></button>
+          <button class="nav-item flex w-full items-center gap-[11px] rounded-lg px-3 py-[11px] text-left text-xs font-semibold text-stone-500 transition hover:bg-stone-100 hover:text-ink max-sm:justify-center max-sm:px-0 max-sm:py-3" data-view="notifications"><span class="w-[17px] text-center text-[17px] font-normal leading-none">◌</span><span class="nav-label-text">Notifications</span></button>
+        </nav>
+        <div class="mt-auto max-sm:hidden">
+          <div class="rounded-[10px] border border-stone-200 bg-stone-50 p-[15px_13px_12px]">
+            <div class="flex items-center gap-[7px] text-[11px] font-bold"><span class="h-[7px] w-[7px] rounded-full bg-emerald-500 ring-[3px] ring-emerald-100"></span>Platform status</div>
+            <p id="serviceSummary" class="my-[9px] text-[10px] leading-relaxed text-stone-500">Connecting to services…</p>
+            <button id="refreshButton" class="text-[10px] font-bold text-leaf">↻ &nbsp;Refresh data</button>
+          </div>
+          <div class="mt-[19px] flex justify-between px-[3px] text-[8px] font-bold tracking-[.7px] text-stone-400">BUILT FOR OPERATIONS <span class="font-medium">v1.0</span></div>
+        </div>
+      </aside>
+
+      <main class="flex min-w-0 flex-1 flex-col">
+        <header class="flex h-[65px] items-center justify-between border-b border-stone-200 bg-white/60 px-[5.2%] max-sm:h-[55px]">
+          <div class="flex items-center gap-[10px] text-[11px] text-stone-400"><span>Workspace</span><span class="text-stone-300">/</span><strong id="breadcrumbCurrent" class="font-semibold text-stone-700">Overview</strong></div>
+          <div class="flex items-center gap-[18px]">
+            <span class="flex items-center gap-2 text-[10px] text-stone-500 max-sm:hidden"><i class="h-1.5 w-1.5 rounded-full bg-emerald-500"></i>Local environment</span>
+            <span class="grid h-[29px] w-[29px] place-items-center rounded-full bg-emerald-100 text-[9px] font-bold text-leaf" aria-label="Workspace">NS</span>
+          </div>
+        </header>
+
+        <div class="mx-auto w-full max-w-[1190px] flex-1 px-[5.2%] pb-12 pt-[39px] max-md:px-[3.5%] max-sm:px-[15px] max-sm:pb-8 max-sm:pt-[27px]">
+          <div id="notice" class="mb-4 rounded-md border px-[13px] py-[10px] text-[10px]" role="status" hidden></div>
+          <section id="overviewView" class="view">
+            <div class="mb-[26px] flex items-center justify-between gap-5 max-sm:items-start">
+              <div><p class="mb-[9px] text-[9px] font-bold tracking-[1.15px] text-stone-400">YOUR BUSINESS AT A GLANCE</p><h1 class="mb-[7px] font-display text-[27px] font-bold leading-tight tracking-[-1px] max-sm:text-[23px]">Good work starts here.</h1><p class="m-0 text-[11px] text-stone-500">A live look at what’s moving across your platform.</p></div>
+              <button class="button-dark shrink-0 rounded-md bg-forest px-[14px] py-[10px] text-[11px] font-semibold text-white shadow-sm transition hover:-translate-y-px hover:bg-emerald-900 max-sm:px-[9px] max-sm:py-[9px] max-sm:text-[9px]" data-action="new-order"><span class="mr-1 text-[15px]">＋</span> Create order</button>
+            </div>
+            <div class="mb-[17px] grid grid-cols-4 gap-[13px] max-md:grid-cols-2 max-sm:gap-2">
+              <article class="rounded-[9px] border border-stone-200 bg-white p-4 max-sm:p-3"><div class="flex items-center justify-between text-[10px] font-semibold text-stone-500"><span>Total orders</span><span class="grid h-[27px] w-[27px] place-items-center rounded-lg bg-blue-50 text-[13px] font-bold text-blue-700">↗</span></div><strong id="metricOrders" class="mt-[13px] block font-display text-[25px] font-bold tracking-tight max-sm:text-[21px]">—</strong><p class="mb-0 mt-1 text-[9px] text-stone-400">Across all statuses</p></article>
+              <article class="rounded-[9px] border border-stone-200 bg-white p-4 max-sm:p-3"><div class="flex items-center justify-between text-[10px] font-semibold text-stone-500"><span>Gross order value</span><span class="grid h-[27px] w-[27px] place-items-center rounded-lg bg-amber-50 text-[13px] font-bold text-amber-700">$</span></div><strong id="metricRevenue" class="mt-[13px] block font-display text-[25px] font-bold tracking-tight max-sm:text-[21px]">—</strong><p class="mb-0 mt-1 text-[9px] text-stone-400">All-time processed</p></article>
+              <article class="rounded-[9px] border border-stone-200 bg-white p-4 max-sm:p-3"><div class="flex items-center justify-between text-[10px] font-semibold text-stone-500"><span>Products tracked</span><span class="grid h-[27px] w-[27px] place-items-center rounded-lg bg-emerald-50 text-[13px] font-bold text-emerald-700">▤</span></div><strong id="metricProducts" class="mt-[13px] block font-display text-[25px] font-bold tracking-tight max-sm:text-[21px]">—</strong><p id="stockSummary" class="mb-0 mt-1 text-[9px] text-stone-400">Inventory catalog</p></article>
+              <article class="rounded-[9px] border border-stone-200 bg-white p-4 max-sm:p-3"><div class="flex items-center justify-between text-[10px] font-semibold text-stone-500"><span>Messages sent</span><span class="grid h-[27px] w-[27px] place-items-center rounded-lg bg-violet-50 text-[13px] font-bold text-violet-700">◌</span></div><strong id="metricNotifications" class="mt-[13px] block font-display text-[25px] font-bold tracking-tight max-sm:text-[21px]">—</strong><p class="mb-0 mt-1 text-[9px] text-stone-400">Customer updates</p></article>
+            </div>
+            <div class="mb-[15px] grid grid-cols-[minmax(0,1.55fr)_minmax(270px,.9fr)] gap-[14px] max-md:grid-cols-1">
+              <section class="min-w-0 rounded-[9px] border border-stone-200 bg-white p-[19px_19px_15px] max-sm:p-[15px_12px]">
+                <div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">LATEST ACTIVITY</p><h2 class="m-0 font-display text-[15px] font-bold">Recent orders</h2></div><button class="text-button whitespace-nowrap text-[10px] font-bold text-leaf" data-view-link="orders">All orders <span class="ml-1 text-sm">→</span></button></div>
+                <div id="recentOrders" class="w-full overflow-x-auto"></div>
+              </section>
+              <section class="min-w-0 rounded-[9px] border border-stone-200 bg-white p-[19px_19px_15px] max-sm:p-[15px_12px]">
+                <div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">STOCK WATCH</p><h2 class="m-0 font-display text-[15px] font-bold">Inventory snapshot</h2></div><button class="text-button whitespace-nowrap text-[10px] font-bold text-leaf" data-view-link="inventory">View stock <span class="ml-1 text-sm">→</span></button></div>
+                <div id="stockSnapshot" class="grid"></div>
+              </section>
+            </div>
+            <section class="rounded-[9px] border border-stone-200 bg-white p-[19px] max-sm:p-[15px_12px]">
+              <div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">SYSTEMS IN MOTION</p><h2 class="m-0 font-display text-[15px] font-bold">Service connections</h2></div><span class="text-[9px] text-stone-400">Live response check</span></div>
+              <div id="serviceList" class="grid grid-cols-3 gap-[10px] max-sm:grid-cols-1"></div>
+            </section>
+          </section>
+
+          <section id="ordersView" class="view" hidden>
+            <div class="mb-[26px] flex items-center justify-between gap-5 max-sm:items-start"><div><p class="mb-[9px] text-[9px] font-bold tracking-[1.15px] text-stone-400">ORDER MANAGEMENT</p><h1 class="mb-[7px] font-display text-[27px] font-bold tracking-[-1px] max-sm:text-[23px]">Orders</h1><p class="m-0 text-[11px] text-stone-500">Review transactions and keep fulfillment moving.</p></div><button class="button-dark shrink-0 rounded-md bg-forest px-[14px] py-[10px] text-[11px] font-semibold text-white max-sm:px-[9px] max-sm:text-[9px]" data-action="new-order"><span class="mr-1 text-[15px]">＋</span> Create order</button></div>
+            <section class="mt-0 rounded-[9px] border border-stone-200 bg-white p-[19px_19px_15px] max-sm:p-[15px_12px]"><div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">ALL TRANSACTIONS</p><h2 class="m-0 font-display text-[15px] font-bold">Order register</h2></div><span id="ordersTotal" class="text-[9px] text-stone-400"></span></div><div id="ordersTable" class="w-full overflow-x-auto"></div></section>
+          </section>
+
+          <section id="inventoryView" class="view" hidden>
+            <div class="mb-[26px] flex items-center justify-between gap-5 max-sm:items-start"><div><p class="mb-[9px] text-[9px] font-bold tracking-[1.15px] text-stone-400">CATALOG & STOCK</p><h1 class="mb-[7px] font-display text-[27px] font-bold tracking-[-1px] max-sm:text-[23px]">Inventory</h1><p class="m-0 text-[11px] text-stone-500">Keep an eye on available units across your catalog.</p></div><button class="button-dark shrink-0 rounded-md bg-forest px-[14px] py-[10px] text-[11px] font-semibold text-white max-sm:px-[9px] max-sm:text-[9px]" data-action="new-product"><span class="mr-1 text-[15px]">＋</span> Add product</button></div>
+            <section class="rounded-[9px] border border-stone-200 bg-white p-[19px_19px_15px] max-sm:p-[15px_12px]"><div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">PRODUCT CATALOG</p><h2 class="m-0 font-display text-[15px] font-bold">Stock levels</h2></div><span id="inventoryTotal" class="text-[9px] text-stone-400"></span></div><div id="inventoryTable" class="w-full overflow-x-auto"></div></section>
+          </section>
+
+          <section id="notificationsView" class="view" hidden>
+            <div class="mb-[26px] flex items-center justify-between gap-5 max-sm:items-start"><div><p class="mb-[9px] text-[9px] font-bold tracking-[1.15px] text-stone-400">CUSTOMER COMMUNICATIONS</p><h1 class="mb-[7px] font-display text-[27px] font-bold tracking-[-1px] max-sm:text-[23px]">Notifications</h1><p class="m-0 text-[11px] text-stone-500">Track order updates and delivery messages in one place.</p></div><button class="button-dark shrink-0 rounded-md bg-forest px-[14px] py-[10px] text-[11px] font-semibold text-white max-sm:px-[9px] max-sm:text-[9px]" data-action="new-notification"><span class="mr-1 text-[15px]">＋</span> New notification</button></div>
+            <section class="rounded-[9px] border border-stone-200 bg-white p-[19px_19px_15px] max-sm:p-[15px_12px]"><div class="mb-[15px] flex items-center justify-between gap-2"><div><p class="mb-[5px] text-[9px] font-bold tracking-[1.15px] text-stone-400">MESSAGE LOG</p><h2 class="m-0 font-display text-[15px] font-bold">Notification history</h2></div><span id="notificationsTotal" class="text-[9px] text-stone-400"></span></div><div id="notificationsTable" class="w-full overflow-x-auto"></div></section>
+          </section>
+        </div>
+        <footer class="flex justify-between border-t border-stone-200 px-[5.2%] py-[14px] text-[8px] text-stone-400 max-sm:gap-2 max-sm:px-[15px]"><span>Northstar Commerce</span><span>Order · inventory · notification services</span></footer>
+      </main>
+    </div>
+    <dialog id="formDialog" class="w-[min(480px,calc(100%-32px))] rounded-xl border border-stone-200 p-[23px] text-ink shadow-2xl backdrop:bg-forest/40"><form id="dialogForm" method="dialog"><div class="mb-5 flex items-start justify-between"><div><p class="mb-[6px] text-[9px] font-bold tracking-[1.15px] text-stone-400">WORKSPACE ACTION</p><h2 id="dialogTitle" class="m-0 font-display text-[15px] font-bold"></h2></div><button class="bg-transparent px-0.5 text-[22px] leading-none text-stone-400" value="cancel" aria-label="Close dialog">×</button></div><div id="dialogFields"></div><div class="mt-5 flex justify-end gap-2 border-t border-stone-100 pt-[14px]"><button class="rounded-md border border-stone-200 bg-white px-[14px] py-[10px] text-[11px] font-semibold text-stone-600" value="cancel">Cancel</button><button id="dialogSubmit" class="button-dark rounded-md bg-forest px-[14px] py-[10px] text-[11px] font-semibold text-white" value="default">Save changes</button></div></form></dialog>
+  </body>
+</html>

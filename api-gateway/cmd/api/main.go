@@ -1,6 +1,8 @@
 package main
 
 import (
+	"embed"
+	"io/fs"
 	"log"
 	"net/http"
 	"net/http/httputil"
@@ -10,6 +12,9 @@ import (
 
 	"github.com/Kader1680/First-Microservices-Golang/api-gateway/internal/middleware"
 )
+
+//go:embed web
+var webFiles embed.FS
 
 func newProxy(addressUrl string) *httputil.ReverseProxy {
 	// parse convert from string into structed url
@@ -46,6 +51,11 @@ func main() {
 	mux.Handle("/notifications", notificationProxy)
 	mux.Handle("/notifications/", notificationProxy)
 
+	webRoot, err := fs.Sub(webFiles, "web")
+	if err != nil {
+		log.Fatalf("unable to load frontend assets: %v", err)
+	}
+	mux.Handle("/", http.FileServer(http.FS(webRoot)))
 
 
 	// import my rate limiting 
