@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "First-Microservices-Golang/inventory-service/**"
+      - "inventory-service/**"
       - ".github/workflows/inventory-ci.yaml"
       - ".github/workflows/_service-ci.yaml"
   pull_request:
     branches: [main]
     paths:
-      - "First-Microservices-Golang/inventory-service/**"
+      - "inventory-service/**"
       - ".github/workflows/inventory-ci.yaml"
       - ".github/workflows/_service-ci.yaml"
 
@@ -23,7 +23,7 @@ jobs:
     uses: ./.github/workflows/_service-ci.yaml
     with:
       service_name: inventory-service
-      service_dir: First-Microservices-Golang/inventory-service
+      service_dir: inventory-service
     secrets: inherit
     
     

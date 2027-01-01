@@ -4,13 +4,13 @@ on:
   push:
     branches: [main]
     paths:
-      - "First-Microservices-Golang/notification-service/**"
+      - "notification-service/**"
       - ".github/workflows/notification-ci.yaml"
       - ".github/workflows/_service-ci.yaml"
   pull_request:
     branches: [main]
     paths:
-      - "First-Microservices-Golang/notification-service/**"
+      - "notification-service/**"
       - ".github/workflows/notification-ci.yaml"
       - ".github/workflows/_service-ci.yaml"
 
@@ -23,7 +23,7 @@ jobs:
     uses: ./.github/workflows/_service-ci.yaml
     with:
       service_name: notification-service
-      service_dir: First-Microservices-Golang/notification-service
+      service_dir: notification-service
     secrets: inherit
     
     
