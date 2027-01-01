@@ -13,7 +13,11 @@ on:
       - "First-Microservices-Golang/inventory-service/**"
       - ".github/workflows/inventory-ci.yaml"
       - ".github/workflows/_service-ci.yaml"
-    
+
+permissions:
+  contents: read
+  packages: write
+  
 jobs:
   ci:
     uses: ./.github/workflows/_service-ci.yaml
