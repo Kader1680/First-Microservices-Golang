@@ -1,0 +1,25 @@
+name: Api Gatway CI
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "First-Microservices-Golang/api-gateway/**"
+      - ".github/workflows/api-gateway-ci.yaml"
+      - ".github/workflows/_service-ci.yaml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "First-Microservices-Golang/api-gateway/**"
+      - ".github/workflows/api-gateway-ci.yaml"
+      - ".github/workflows/_service-ci.yaml"
+    
+jobs:
+  ci:
+    uses: ./.github/workflows/_service-ci.yaml
+    with:
+      service_name: api-gateway 
+      service_dir: First-Microservices-Golang/api-gateway
+    secrets: inherit
+    
+    
