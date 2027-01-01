@@ -40,6 +40,10 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Normalize image owner
+      id: image-owner
+      run: echo "value=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_OUTPUT"
+
     - name: Setup Go
       uses: actions/setup-go@v5
       with:
@@ -66,8 +70,8 @@ jobs:
           SERVICE_PKG=./${{inputs.service_dir}}/cmd/api
         push: ${{github.event_name != 'pull_request' }}
         tags: |
-          ghcr.io/${{ github.repository_owner }}/${{ inputs.service_name }}:${{ github.sha }}
-          ghcr.io/${{ github.repository_owner }}/${{ inputs.service_name }}:latest
+          ghcr.io/${{ steps.image-owner.outputs.value }}/${{ inputs.service_name }}:${{ github.sha }}
+          ghcr.io/${{ steps.image-owner.outputs.value }}/${{ inputs.service_name }}:latest
         cache-from: type=gha,scope=${{ inputs.service_name }}
         cache-to: type=gha,mode=max,scope=${{ inputs.service_name }}
         
